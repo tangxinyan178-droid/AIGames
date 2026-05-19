@@ -1,0 +1,6 @@
+{
+  "name": "Snow Brothers: Competitive Eater",
+  "description": "A multiplayer competitive game where players eat food and avoid bombs on a single-screen map, competing against friends or NPCs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

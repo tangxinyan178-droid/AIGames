@@ -247,7 +247,13 @@ async function startServer() {
       gameStartTime = Date.now();
       items = [];
       Object.values(players).forEach(p => p.score = 0);
-      io.emit("game:state", { players, items, gameStartTime, gameDuration: GAME_DURATION });
+      io.emit("game:state", { 
+        players, 
+        items, 
+        platforms: PLATFORMS,
+        gameStartTime, 
+        gameDuration: GAME_DURATION 
+      });
     });
 
     socket.on("disconnect", () => {
@@ -276,7 +282,13 @@ async function startServer() {
         }
       }
       
-      io.emit("game:state", { players, items, gameStartTime, gameDuration: GAME_DURATION });
+      io.emit("game:state", { 
+        players, 
+        items, 
+        platforms: PLATFORMS,
+        gameStartTime, 
+        gameDuration: GAME_DURATION 
+      });
     });
   });
 

@@ -53,13 +53,19 @@ const BACKGROUND_IMG = "/src/assets/images/snow_platform_bg_v2_1779190118376.png
 const PLAYER1_IMG = "/src/assets/images/p1_blue_robot_1779190078794.png";
 const PLAYER2_IMG = "/src/assets/images/p2_yellow_alien_v2_1779190096319.png";
 
-const removeWhite = (img: HTMLImageElement): HTMLCanvasElement | HTMLImageElement => {
-  if (!img.complete) return img;
+const isImageOk = (img: any): img is (HTMLImageElement | HTMLCanvasElement) => {
+  if (!img) return false;
+  if (img instanceof HTMLCanvasElement) return true;
+  return img.complete && img.naturalWidth > 0;
+};
+
+const removeWhite = (img: HTMLImageElement): HTMLCanvasElement | null => {
+  if (!img.complete || img.naturalWidth === 0) return null;
   const canvas = document.createElement("canvas");
   canvas.width = img.width;
   canvas.height = img.height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return img;
+  if (!ctx) return null;
   ctx.drawImage(img, 0, 0);
   const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const data = imageData.data;
@@ -96,13 +102,17 @@ export default function Game({ user, onBack }: GameProps) {
 
   useEffect(() => {
     // Load assets
-    const bg = new Image(); bg.src = BACKGROUND_IMG;
-    const p1 = new Image(); p1.src = PLAYER1_IMG;
-    const p2 = new Image(); p2.src = PLAYER2_IMG;
-    
+    const bg = new Image(); 
+    bg.onload = () => { assets.current.background = bg; };
+    bg.src = BACKGROUND_IMG;
+
+    const p1 = new Image(); 
     p1.onload = () => { assets.current.p1 = removeWhite(p1); };
+    p1.src = PLAYER1_IMG;
+
+    const p2 = new Image(); 
     p2.onload = () => { assets.current.p2 = removeWhite(p2); };
-    assets.current.background = bg;
+    p2.src = PLAYER2_IMG;
 
     const initAudio = () => {
       if (audioCtx.current) return;
@@ -289,20 +299,22 @@ export default function Game({ user, onBack }: GameProps) {
 
     // Platform Collision logic
     playerPos.current.onGround = false;
-    for (const plat of platforms) {
-        // Player bottom hitting platform top
-        if (
-            playerPos.current.vy >= 0 &&
-            playerPos.current.y + 60 >= plat.y &&
-            playerPos.current.y + 60 <= plat.y + plat.height + playerPos.current.vy &&
-            playerPos.current.x + 40 >= plat.x &&
-            playerPos.current.x + 10 <= plat.x + plat.width
-        ) {
-            playerPos.current.y = plat.y - 60;
-            playerPos.current.vy = 0;
-            playerPos.current.onGround = true;
-            break;
-        }
+    if (platforms && Array.isArray(platforms)) {
+      for (const plat of platforms) {
+          // Player bottom hitting platform top
+          if (
+              playerPos.current.vy >= 0 &&
+              playerPos.current.y + 60 >= plat.y &&
+              playerPos.current.y + 60 <= plat.y + plat.height + playerPos.current.vy &&
+              playerPos.current.x + 40 >= plat.x &&
+              playerPos.current.x + 10 <= plat.x + plat.width
+          ) {
+              playerPos.current.y = plat.y - 60;
+              playerPos.current.vy = 0;
+              playerPos.current.onGround = true;
+              break;
+          }
+      }
     }
 
     // Wrap X
@@ -378,18 +390,20 @@ export default function Game({ user, onBack }: GameProps) {
 
       // NPC Platform Collision
       npcRef.onGround = false;
-      for (const plat of platforms) {
-        if (
-          npcRef.vy >= 0 &&
-          npcRef.y + 60 >= plat.y &&
-          npcRef.y + 60 <= plat.y + plat.height + npcRef.vy &&
-          npcRef.x + 40 >= plat.x &&
-          npcRef.x + 10 <= plat.x + plat.width
-        ) {
-          npcRef.y = plat.y - 60;
-          npcRef.vy = 0;
-          npcRef.onGround = true;
-          break;
+      if (platforms && Array.isArray(platforms)) {
+        for (const plat of platforms) {
+          if (
+            npcRef.vy >= 0 &&
+            npcRef.y + 60 >= plat.y &&
+            npcRef.y + 60 <= plat.y + plat.height + npcRef.vy &&
+            npcRef.x + 40 >= plat.x &&
+            npcRef.x + 10 <= plat.x + plat.width
+          ) {
+            npcRef.y = plat.y - 60;
+            npcRef.vy = 0;
+            npcRef.onGround = true;
+            break;
+          }
         }
       }
 
@@ -427,7 +441,7 @@ export default function Game({ user, onBack }: GameProps) {
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     
     // Draw Background
-    if (assets.current.background?.complete) {
+    if (isImageOk(assets.current.background)) {
         ctx.globalAlpha = 0.4;
         ctx.drawImage(assets.current.background, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         ctx.globalAlpha = 1.0;
@@ -437,24 +451,26 @@ export default function Game({ user, onBack }: GameProps) {
     }
 
     // Draw Platforms (Gradients)
-    platforms.forEach(plat => {
-        const platGradient = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.height);
-        platGradient.addColorStop(0, "#312e81");
-        platGradient.addColorStop(1, "#1e1b4b");
-        ctx.fillStyle = platGradient;
-        ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
-        
-        ctx.strokeStyle = "#4338ca";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(plat.x, plat.y, plat.width, plat.height);
-        
-        // Shiny edge
-        ctx.strokeStyle = "rgba(255,255,255,0.1)";
-        ctx.beginPath();
-        ctx.moveTo(plat.x, plat.y);
-        ctx.lineTo(plat.x + plat.width, plat.y);
-        ctx.stroke();
-    });
+    if (platforms && Array.isArray(platforms)) {
+      platforms.forEach(plat => {
+          const platGradient = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.height);
+          platGradient.addColorStop(0, "#312e81");
+          platGradient.addColorStop(1, "#1e1b4b");
+          ctx.fillStyle = platGradient;
+          ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+          
+          ctx.strokeStyle = "#4338ca";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(plat.x, plat.y, plat.width, plat.height);
+          
+          // Shiny edge
+          ctx.strokeStyle = "rgba(255,255,255,0.1)";
+          ctx.beginPath();
+          ctx.moveTo(plat.x, plat.y);
+          ctx.lineTo(plat.x + plat.width, plat.y);
+          ctx.stroke();
+      });
+    }
 
     // Draw Items
     items.forEach(item => {
@@ -493,11 +509,19 @@ export default function Game({ user, onBack }: GameProps) {
       ctx.save();
       ctx.shadowBlur = 20;
       ctx.shadowColor = p.characterType === 1 ? "#3b82f6" : "#eab308";
-      if (img) {
+      if (isImageOk(img)) {
         ctx.drawImage(img, p.x, p.y, 60, 60);
       } else {
         ctx.fillStyle = p.characterType === 1 ? "#3b82f6" : "#eab308";
-        ctx.fillRect(p.x, p.y, 50, 50);
+        ctx.beginPath();
+        ctx.roundRect(p.x + 5, p.y + 5, 50, 50, 8);
+        ctx.fill();
+        // Eyes for fallback
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(p.x + 20, p.y + 20, 5, 0, Math.PI * 2);
+        ctx.arc(p.x + 40, p.y + 20, 5, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
       
